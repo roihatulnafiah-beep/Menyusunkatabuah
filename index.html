@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Fruit Word Puzzle — Level + Nyawa</title>
+<style>
+:root{
+  --bg-pink:#ffd6ec;
+  --accent:#ff4fa3;
+  --deep:#8b3b3b;
+  --green:#2fad31;
+}
+*{ box-sizing:border-box; }
+
+body{
+  margin:0;
+  font-family: system-ui, Arial;
+  background: linear-gradient(180deg,var(--bg-pink),#fff 60%);
+  min-height:100vh;
+  overflow-x:hidden;
+  color:#222;
+  position:relative;
+}
+
+/* BACKGROUND EMOJI */
+.bg-emojis{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+}
+.bg-emojis span{
+  position:absolute;
+  animation:float 5s ease-in-out infinite;
+}
+@keyframes float {
+  0% { transform: translateY(0) scale(1); opacity:0.6; }
+  50% { transform: translateY(-30px) scale(1.3); opacity:1; }
+  100% { transform: translateY(0) scale(1); opacity:0.6; }
+}
+
+.wrap{ position:relative; z-index:2; max-width:920px; margin:28px auto; padding:18px; }
+
+/* HOME SCREEN */
+#homeScreen{
+  max-width:480px;       
+  margin:50px auto;
+  background:rgba(255,255,255,0.98);
+  border-radius:18px;
+  padding:26px 20px;     
+  border:3px solid #3a2a1a;
+  text-align:center;
+  box-shadow:10px 10px 0 rgba(0,0,0,0.08);
+}
+.home-title{ font-size:22px; font-weight:800; margin-bottom:10px; }
+.home-sub{ margin-top:6px; margin-bottom:18px; font-size:14px; opacity:.8; }
+#homeScreen div[style]{ font-size:64px !important; margin-bottom:10px; }
+.home-controls{ margin-top:20px; display:flex; flex-direction:column; gap:10px; }
+#btnStart{ margin-bottom:16px; }
+.btn{
+  padding:10px 20px;    
+  border-radius:10px;   
+  background:var(--accent);
+  color:white;
+  font-weight:700;
+  font-size:15px;       
+  border:3px solid var(--deep);
+  cursor:pointer;
+  transition:.15s;
+  text-decoration:none;
+  box-shadow:3px 3px 0 var(--deep);
+}
+.btn:hover{ transform:scale(1.03); background:#ff86c4; }
+.ghost{ background:white; color:var(--deep); box-shadow:none; }
+
+/* COUNTDOWN */
+#countPage{
+  display:none;
+  position:fixed;
+  inset:0;
+  justify-content:center;
+  align-items:center;
+  z-index:5;
+}
+#countNumber{
+  font-size:120px;
+  font-weight:900;
+  color:var(--accent);
+  text-shadow:0 6px 22px rgba(255,79,163,0.15);
+  transform-origin:center;
+  transition:all 300ms ease;
+}
+@keyframes popAnim{
+  0%{ transform:scale(.3); opacity:0; filter:blur(4px);}
+  60%{ transform:scale(1.18); opacity:1; filter:blur(0);}
+  100%{ transform:scale(1); opacity:1;}
+}
+.pop{ animation:popAnim .7s ease forwards; }
+
+/* GAME SCREEN */
+#gameScreen{ display:none; padding:28px 10px; }
+.game-box{
+  max-width:760px;
+  margin:0 auto;
+  background:white;
+  border-radius:16px;
+  border:3px solid #3a2a1a;
+  padding:20px;
+  text-align:center;
+  box-shadow:8px 8px 0 rgba(0,0,0,0.06);
+}
+.game-title{
+  padding:10px 20px;
+  border:3px solid #3a2a1a;
+  border-radius:12px;
+  font-size:20px;
+  font-weight:800;
+  margin-bottom:12px;
+  background:#fff;
+}
+#fruitEmoji{ font-size:72px; margin:12px 0; }
+#scoreBox, #levelBox, #lifeBox{ font-size:20px; font-weight:700; margin:8px 0; }
+#lifeBox span{ font-size:24px; }
+.letter-box{
+  display:inline-block;
+  margin:8px;
+  padding:12px 16px;
+  font-size:28px;
+  background:#fff;
+  border-radius:12px;
+  border:2px solid #c75a70;
+  cursor:pointer;
+  user-select:none;
+  transition:.12s;
+}
+.letter-box:hover{ transform:scale(1.06); background:#ffe6f0; }
+.letter-box:disabled{ opacity:.5; }
+@keyframes popLetter {0%{transform:scale(0);opacity:0;}60%{transform:scale(1.2);opacity:1;}100%{transform:scale(1);}}
+.popLetter{animation:popLetter 0.4s ease forwards;}
+#answerBox{ margin-top:18px; padding:10px; min-height:48px; background:#fff4f8; border-radius:10px; border:2px solid #ffd7ea; font-size:26px; font-weight:700; letter-spacing:3px; }
+.notif{ margin-top:16px; padding:10px; border-radius:10px; display:none; font-weight:800; }
+.notif.benar{ background:#c7ffbe; border:2px solid var(--green); color:#0b7d3b; }
+.notif.salah{ background:#ffdada; border:2px solid #ff4d4d; color:#a00000; }
+#timerBox{ margin-top:12px; font-weight:800; }
+
+/* EXIT BUTTON */
+.exit-fixed{ position:fixed; right:18px; bottom:18px; }
+.exit-btn{
+  padding:10px 16px;
+  border-radius:12px;
+  background:#c73b6b;
+  color:white;
+  border:3px solid var(--deep);
+  box-shadow:3px 3px 0 var(--deep);
+  font-weight:800;
+  cursor:pointer;
+}
+.exit-btn:hover{ transform:scale(1.04); background:#e86aa0; }
+</style>
+</head>
+
+<body>
+<div class="bg-emojis"></div>
+
+<div class="wrap">
+
+<!-- HOME -->
+<section id="homeScreen">
+  <div class="home-title">Welcome To Fruit Word Puzzle</div>
+  <div style="font-size:96px;">🧺</div>
+  <div class="home-sub">Susun kata buah, naikkan level, jaga nyawa kamu!</div>
+
+  <button class="btn" id="btnStart">Mulai Game ▶</button>
+
+  <div class="home-controls">
+    <button class="btn ghost" id="howBtn">📘 Cara Main</button>
+    <button class="btn ghost" id="aboutBtn">ℹ Tentang</button>
+    <button class="btn ghost" id="soundToggle">🔊 Suara: ON</button>
+  </div>
+</section>
+
+<!-- COUNTDOWN -->
+<section id="countPage">
+  <div id="countNumber">3</div>
+</section>
+
+<!-- GAME -->
+<section id="gameScreen">
+  <div class="game-box">
+    <div class="game-title">Menyusun Kata Buah</div>
+    <div style="font-size:22px; font-weight:700; margin-top:6px;">Buah apakah ini?</div>
+    <div id="fruitEmoji">🍎</div>
+    <div id="scoreBox">Skor: 0</div>
+    <div id="levelBox">Level: 1</div>
+    <div id="lifeBox">Nyawa: <span id="lifeHearts">❤️❤️❤️</span></div>
+    <div id="letters"></div>
+    <div id="answerBox"></div>
+    <div id="notif" class="notif"></div>
+    <div id="timerBox"></div>
+  </div>
+
+  <div class="exit-fixed">
+    <button class="exit-btn" id="exitBtn">⬅ Keluar</button>
+  </div>
+</section>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const homeScreen=document.getElementById("homeScreen");
+  const countPage=document.getElementById("countPage");
+  const gameScreen=document.getElementById("gameScreen");
+  const countNumber=document.getElementById("countNumber");
+  const btnStart=document.getElementById("btnStart");
+  const soundToggle=document.getElementById("soundToggle");
+  const scoreBox=document.getElementById("scoreBox");
+  const levelBox=document.getElementById("levelBox");
+  const lifeHearts=document.getElementById("lifeHearts");
+  const lettersEl=document.getElementById("letters");
+  const answerEl=document.getElementById("answerBox");
+  const notifEl=document.getElementById("notif");
+  const timerBox=document.getElementById("timerBox");
+
+  let soundOn=true;
+  let score=0;
+  let level=1;
+  let lives=3;
+  let correctCount=0;
+  let countdown;
+
+  const fruits=[
+    {word:"APPLE",emoji:"🍎"},
+    {word:"BANANA",emoji:"🍌"},
+    {word:"MANGO",emoji:"🥭"},
+    {word:"GRAPE",emoji:"🍇"},
+    {word:"ORANGE",emoji:"🍊"},
+    {word:"MELON",emoji:"🍈"},
+    {word:"STRAWBERRY",emoji:"🍓"},
+    {word:"WATERMELON",emoji:"🍉"}
+  ];
+
+  let currentWord="";
+  let answer="";
+
+  // sound
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  let audioCtx=null;
+  function beep(freq=440,duration=200,type="sine",vol=0.12){
+    if(!soundOn) return;
+    try{
+      if(!audioCtx) audioCtx=new AudioCtx();
+      const o=audioCtx.createOscillator();
+      const g=audioCtx.createGain();
+      o.type=type; o.frequency.value=freq; g.gain.value=vol;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); setTimeout(()=>o.stop(),duration);
+    }catch(e){}
+  }
+
+  function showHome(){ homeScreen.style.display="block"; countPage.style.display="none"; gameScreen.style.display="none"; }
+  function showCount(){ homeScreen.style.display="none"; countPage.style.display="flex"; gameScreen.style.display="none"; }
+  function showGame(){ homeScreen.style.display="none"; countPage.style.display="none"; gameScreen.style.display="block"; }
+
+  btnStart.addEventListener("click", startCountdown);
+
+  function startCountdown(){
+    let num=3;
+    showCount();
+    countNumber.textContent=num;
+    countNumber.classList.add("pop");
+    beep(880,160);
+
+    const timer=setInterval(()=>{
+      num--;
+      if(num>0){
+        countNumber.textContent=num;
+        countNumber.classList.add("pop");
+        beep(700-(num*120),160);
+      } else if(num===0){
+        countNumber.textContent="Mulai!";
+        countNumber.classList.add("pop");
+        beep(1000,200);
+      } else {
+        clearInterval(timer);
+        resetGame();
+        showGame();
+        startGame();
+      }
+      countNumber.classList.remove("pop");
+      void countNumber.offsetWidth;
+    },850);
+  }
+
+  function resetGame(){
+    score=0;
+    level=1;
+    lives=3;
+    correctCount=0;
+    updateUI();
+  }
+
+  function updateUI(){
+    scoreBox.textContent=`Skor: ${score}`;
+    levelBox.textContent=`Level: ${level}`;
+    lifeHearts.textContent="❤️".repeat(lives);
+  }
+
+  function startGame(){
+    clearInterval(countdown);
+    notifEl.style.display="none";
+    timerBox.style.display="none";
+    answer="";
+    answerEl.textContent="";
+
+    const r=fruits[Math.floor(Math.random()*fruits.length)];
+    currentWord=r.word;
+    document.getElementById("fruitEmoji").textContent=r.emoji;
+
+    const scrambled=currentWord.split("").sort(()=>Math.random()-0.5);
+    lettersEl.innerHTML = scrambled.map(l=>`<button class="letter-box popLetter" data-letter="${l}">${l}</button>`).join("");
+
+    document.querySelectorAll(".letter-box").forEach(btn=>{
+      btn.addEventListener("click", e=>{
+        const L=e.target.dataset.letter;
+        beep(1200,70,"square",0.08);
+        answer+=L;
+        answerEl.textContent=answer;
+        e.target.disabled=true;
+        if(answer.length===currentWord.length){
+          setTimeout(checkAnswer,250);
+        }
+      });
+    });
+  }
+
+  function checkAnswer(){
+    notifEl.style.display="block";
+    if(answer===currentWord){
+      notifEl.className="notif benar";
+      notifEl.textContent="🎉 Benar!";
+      beep(1200,200);
+      score+=5;
+      correctCount++;
+      if(correctCount>=3){
+        level++;
+        correctCount=0;
+      }
+    } else {
+      notifEl.className="notif salah";
+      notifEl.textContent="❌ Salah!";
+      beep(320,260);
+      lives--;
+    }
+
+    updateUI();
+
+    if(lives<=0){
+      alert("GAME OVER!\nSkor kamu: "+score);
+      showHome();
+      return;
+    }
+
+    let t=4;
+    timerBox.style.display="block";
+    timerBox.textContent=`Lanjut dalam: ${t} detik`;
+
+    countdown=setInterval(()=>{
+      t--;
+      timerBox.textContent=`Lanjut dalam: ${t} detik`;
+      if(t<=0){
+        clearInterval(countdown);
+        startGame();
+      }
+    },1000);
+  }
+
+  document.getElementById("exitBtn").addEventListener("click",()=>{
+    clearInterval(countdown);
+    showHome();
+  });
+
+  document.getElementById("howBtn").addEventListener("click",()=>{
+    alert(
+      "Cara main:\n"+
+      "- Klik huruf untuk menyusun kata buah\n"+
+      "- Benar +5 poin\n"+
+      "- Setiap 3 jawaban benar naik level\n"+
+      "- Salah mengurangi nyawa\n"+
+      "- Jika nyawa habis → Game Over"
+    );
+  });
+
+  document.getElementById("aboutBtn").addEventListener("click",()=>{
+    alert("Game edukasi HTML/CSS/JS tanpa database.");
+  });
+
+  soundToggle.addEventListener("click",()=>{
+    soundOn=!soundOn;
+    soundToggle.textContent=soundOn?"🔊 Suara: ON":"🔇 Suara: OFF";
+  });
+
+  // Background emoji floating
+  const bgDiv=document.querySelector(".bg-emojis");
+  const emojis=["🍎","🍌","🥭","🍇","🍊","🍉","🍓"];
+  for(let i=0;i<20;i++){
+    const s=document.createElement("span");
+    s.innerText=emojis[Math.floor(Math.random()*emojis.length)];
+    s.style.left=Math.random()*100+"vw";
+    s.style.top=Math.random()*100+"vh";
+    s.style.fontSize=20+Math.random()*30+"px";
+    s.style.opacity=0.3+Math.random()*0.5;
+    s.style.animationDuration=(3+Math.random()*3)+"s";
+    bgDiv.appendChild(s);
+  }
+
+  showHome();
+});
+</script>
+</body>
+</html>
